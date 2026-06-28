@@ -1,157 +1,52 @@
-Aqui está um exemplo de um arquivo `README.md` para o seu jogo:
+# Guess Word Game - Infraestrutura Multi-Container com Docker
+
+Este repositório contém a infraestrutura completa, resiliente e escalável para a execução do jogo de adivinhação utilizando Docker Compose, NGINX como Proxy Reverso/Load Balancer, instâncias em Flask (Backend) e base de dados PostgreSQL.
 
 ---
 
-# Jogo de Adivinhação com Flask
+## 🌐 URL de Acesso Obrigatória
 
-Este é um simples jogo de adivinhação desenvolvido utilizando o framework Flask. O jogador deve adivinhar uma senha criada aleatoriamente, e o sistema fornecerá feedback sobre o número de letras corretas e suas respectivas posições.
+Após a inicialização do ambiente, a aplicação estará disponível na seguinte URL:
+👉 **[http://localhost](http://localhost)** (ou `http://127.0.0.1`)
 
-## Funcionalidades
+---
 
-- Criação de um novo jogo com uma senha fornecida pelo usuário.
-- Adivinhe a senha e receba feedback se as letras estão corretas e/ou em posições corretas.
-- As senhas são armazenadas  utilizando base64.
-- As adivinhações incorretas retornam uma mensagem com dicas.
-  
-## Requisitos
+## 🚀 Decisões de Design e Arquitetura
 
-- Python 3.8+ - 3.12
-- Flask
-- Um banco de dados local (ou um mecanismo de armazenamento configurado em `current_app.db`)
-- node 18.17.0
+### 1. Escolha de Serviços e Divisão de Responsabilidades
+* **Frontend e Proxy Reverso (NGINX):** Centraliza as requisições públicas na porta padrão HTTP (`80`). Ele é responsável por servir os arquivos estáticos compilados do React e interceptar as chamadas de API direcionadas ao ecossistema interno.
+* **Backend (Flask):** Executa o core lógico da aplicação em Python 3.12. Opera de forma isolada do ambiente externo, respondendo na porta interna `5000`.
+* **Banco de Dados (PostgreSQL):** Utiliza a imagem leve `postgres:15-alpine` para o armazenamento confiável do estado das partidas e dos identificadores dos jogos.
 
-## Instalação
+### 2. Rede Isolada, Service Discovery e Balanceamento de Carga
+* **Service Discovery:** Todos os componentes estão inseridos em uma mesma rede lógica gerenciada implicitamente pelo Docker Compose. Isso permite que os serviços se comuniquem de forma segura usando seus próprios nomes de serviço como DNS (ex: o backend localiza o banco utilizando a string `db`).
+* **Load Balancing (Upstream):** O arquivo `nginx.conf` foi desenhado com uma estrutura de `upstream` apontando diretamente para o hostname `backend:5000`. Quando executado com a flag de replicação do Docker Compose, o NGINX distribui as requisições HTTP de maneira uniforme entre os containers ativos de backend usando a estratégia nativa de rotação distribuída (*Round-Robin*).
 
-1. Clone o repositório:
+### 3. Persistência de Dados (Volumes Separados)
+* Para cumprir o requisito de resiliência e integridade, foi mapeado um volume persistente nomeado (`postgres_data`) vinculado ao diretório interno `/var/lib/postgresql/data` do container de banco de dados. Dessa forma, mesmo que os containers sejam interrompidos, recriados ou atualizados com `docker-compose down`, os dados históricos dos jogos permanecem totalmente preservados.
 
-   ```bash
-   git clone https://github.com/fams/guess_game.git
-   cd guess-game
-   ```
+### 4. Resiliência e Manutenção Crítica
+* Todos os serviços cruciais receberam a diretiva de resiliência `restart: always` no manifesto de orquestração. Caso o container do banco de dados sofra uma oscilação ou ocorra uma falha crítica na aplicação Flask, o próprio motor do Docker restabelece o serviço de forma imediata e automatizada, anulando a necessidade de intervenção humana manual.
 
-2. Crie um ambiente virtual e ative-o:
+### 5. Estratégia de Atualização Descentralizada (Upgrade de Versão)
+* O ecossistema foi construído seguindo o princípio de baixo acoplamento.
+  * **Banco de Dados:** Para atualizar a versão do banco de dados de forma indolor, basta alterar a tag da imagem base (ex: trocar `postgres:15-alpine` para `postgres:16-alpine`) dentro do `docker-compose.yml` e reiniciar o container.
+  * **Aplicações (Front/Back):** Correções e implementações de novas funcionalidades do frontend ou do backend são efetuadas sem interferir na infraestrutura, bastando atualizar o código em suas respectivas subpastas e executar a reconstrução de imagem (`--build`).
 
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # Linux/Mac
-   venv\Scripts\activate  # Windows
-   ```
+---
 
-3. Instale as dependências:
+## 📦 Instruções de Instalação e Execução
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Siga o passo a passo abaixo para clonar, construir e inicializar a infraestrutura com as réplicas necessárias no seu ambiente local:
 
-4. Configure o banco de dados com as variáveis de ambiente no arquivo start-backend.sh
-    1. Para sqlite
-
-        ```bash
-            export FLASK_APP="run.py"
-            export FLASK_DB_TYPE="sqlite"            # Use SQLITE
-            export FLASK_DB_PATH="caminho/db.sqlite" # caminho do banco
-        ```
-
-    2. Para Postgres
-
-        ```bash
-            export FLASK_APP="run.py"
-            export FLASK_DB_TYPE="postgres"       # Use postgres
-            export FLASK_DB_USER="postgres"       # Usuário do banco
-            export FLASK_DB_NAME="postgres"       # Nome do Banco
-            export FLASK_DB_PASSWORD="secretpass" # Senha do banco
-            export FLASK_DB_HOST="localhost"      # Hostname
-            export FLASK_DB_PORT="5432"           # Porta
-        ```
-
-    3. Para DynamoDB
-
-        ```bash
-        export FLASK_APP="run.py"
-        export FLASK_DB_TYPE="dynamodb"       # Use postgres
-        export AWS_DEFAULT_REGION="us-east-1" # AWS region
-        export AWS_ACCESS_KEY_ID="FAKEACCESSKEY123456" 
-        export AWS_SECRET_ACCESS_KEY="FakeSecretAccessKey987654321"
-        export AWS_SESSION_TOKEN="FakeSessionTokenABCDEFGHIJKLMNOPQRSTUVXYZ1234567890"
-        ```
-
-5. Execute o backend
-
-   ```bash
-   ./start-backend.sh &
-   ```
-
-6. Cuidado! verifique se o seu linux está lendo o arquivo .sh com fim de linha do windows CRLF. Para verificar utilize o vim -b start-backend.sh
-
-## Frontend
-No diretorio de frontend
-
-1. Instale o node com o nvm. Se não tiver o nvm instalado, siga o [tutorial](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating)
-
-    ```bash
-    nvm install 18.17.0
-    nvm use 18.17.0
-    # Habilite o yarn
-    corepack enable
-    ```
-
-2. Instale as dependências do node com o npm:
-
-    ```bash
-    npm install
-    ```
-
-3. Exporte a url onde está executando o backend e execute o backend.
-
-   ```bash
-    export REACT_APP_BACKEND_URL=http://localhost:5000
-    yarn start
-   ```
-
-## Como Jogar
-
-### 1. Criar um novo jogo
-
-Acesse a url do frontend http://localhost:3000
-
-Digite uma frase secreta
-
-Envie
-
-Salve o game-id
-
-
-### 2. Adivinhar a senha
-
-Acesse a url do frontend http://localhost:3000
-
-Vá para o endponint breaker
-
-entre com o game_id que foi gerado pelo Creator
-
-Tente adivinhar
-
-## Estrutura do Código
-
-### Rotas:
-
-- **`/create`**: Cria um novo jogo. Armazena a senha codificada em base64 e retorna um `game_id`.
-- **`/guess/<game_id>`**: Permite ao usuário adivinhar a senha. Compara a adivinhação com a senha armazenada e retorna o resultado.
-
-### Classes Importantes:
-
-- **`Guess`**: Classe responsável por gerenciar a lógica de comparação entre a senha e a tentativa do jogador.
-- **`WrongAttempt`**: Exceção personalizada que é levantada quando a tentativa está incorreta.
-
-
-
-## Melhorias Futuras
-
-- Implementar autenticação de usuário para salvar e carregar jogos.
-- Adicionar limite de tentativas.
-- Melhorar a interface de feedback para as tentativas de adivinhação.
-
-## Licença
-
-Este projeto está licenciado sob a [MIT License](LICENSE).
+### 1. Clonar o Repositório
+```bash
+git clone https://github.com/jhsales/Trabalho-pr-tico-Unidade-1-Docker.git
+cd Trabalho-pr-tico-Unidade-1-Docker
+2. Inicializar os Serviços Escalados
+Para ativar a infraestrutura exigida, construindo as imagens locais e escalando o backend de forma concorrente em 3 instâncias simultâneas, execute o comando:
+docker-compose up --build --scale backend=3
+3. Encerrar a Execução de Forma Segura
+Para parar e remover todos os recursos de rede criados sem comprometer os seus dados persistidos, execute:
+docker-compose down
 
