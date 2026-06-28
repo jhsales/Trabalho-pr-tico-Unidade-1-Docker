@@ -43,10 +43,17 @@ Siga o passo a passo abaixo para clonar, construir e inicializar a infraestrutur
 ```bash
 git clone https://github.com/jhsales/Trabalho-pr-tico-Unidade-1-Docker.git
 cd Trabalho-pr-tico-Unidade-1-Docker
-2. Inicializar os Serviços Escalados
+````
+###2. Inicializar os Serviços Escalados
 Para ativar a infraestrutura exigida, construindo as imagens locais e escalando o backend de forma concorrente em 3 instâncias simultâneas, execute o comando:
+```bash
 docker-compose up --build --scale backend=3
-3. Encerrar a Execução de Forma Segura
+````
+
+###3. Encerrar a Execução de Forma Segura
 Para parar e remover todos os recursos de rede criados sem comprometer os seus dados persistidos, execute:
+```bash
 docker-compose down
+````
+
 
