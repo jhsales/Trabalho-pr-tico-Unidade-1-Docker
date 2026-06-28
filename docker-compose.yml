@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine # Facilidade de atualização: basta trocar a tag da versão aqui
+    restart: always # REQUISITO: Reinício automático se falhar
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secretpass
+      - POSTGRES_DB=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    restart: always # REQUISITO: Reinício automático se falhar
+    environment:
+      - FLASK_APP=run.py
+      - FLASK_DB_TYPE=postgres
+      - FLASK_DB_USER=postgres
+      - FLASK_DB_NAME=postgres
+      - FLASK_DB_PASSWORD=secretpass
+      - FLASK_DB_HOST=db
+      - FLASK_DB_PORT=5432
+    ports:
+      - "5000"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    restart: always # REQUISITO: Reinício automático se falhar
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data: # REQUISITO: Volume persistente separado para o banco
