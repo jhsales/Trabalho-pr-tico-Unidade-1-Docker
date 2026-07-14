@@ -1,3 +1,83 @@
+# Guess Word Game - Infraestrutura Multi-Container com Kubernetes (k3d, Helm & HPA)
+
+Este repositório contém a orquestração completa, resiliente e autoescalável para a execução do jogo **Guess Game** utilizando **Kubernetes (k3d)**, empacotada e gerenciada via **Helm Charts**.
+
+---
+
+## 🌐 URL de Acesso Obrigatória
+
+Após a inicialização do ambiente, a aplicação estará disponível na seguinte URL:
+👉 **[http://localhost:30080](http://localhost:30080)**
+
+---
+
+## 🏛️ Descrição dos Componentes e Arquitetura
+
+### 1. Banco de Dados (`db`)
+* **Tecnologia:** PostgreSQL 15 (`postgres:15-alpine`).
+* **Função:** Armazenamento confiável e persistente dos dados do jogo.
+* **Exposição:** Exposto apenas internamente na rede do cluster Kubernetes através de um Service (`ClusterIP`) na porta `5432`.
+
+### 2. Backend (`backend`)
+* **Tecnologia:** API Flask em Python 3.12 (Imagem: `jhsales/guess-backend:v1`).
+* **Escalabilidade Concorrente:** Executa com 2 réplicas iniciais e é gerenciado por um **HorizontalPodAutoscaler (HPA)**.
+* **Recursos:** Métrica de autoscaling baseada no consumo de CPU (mínimo de 2 pods, máximo de 5 pods, alvo de 50% de utilização de CPU).
+* **Exposição:** Exposto internamente no cluster via Service (`ClusterIP`) na porta `5000`.
+
+### 3. Frontend (`frontend`)
+* **Tecnologia:** React + NGINX (Imagem: `jhsales/guess-frontend:v1`).
+* **Exposição:** Exposto diretamente para o ambiente externo utilizando o tipo de serviço **NodePort** mapeado na porta `30080`.
+
+### 4. Empacotamento com Helm (`/k8s/guess-game-chart`)
+* Todos os manifestos da aplicação (Deployments, Services e HPA) estão organizados e parametrizados na pasta `/k8s/guess-game-chart`, permitindo a implantação automatizada com um único comando.
+
+---
+
+## 📦 Instruções de Instalação e Execução
+
+### 1. Pré-requisitos
+* Docker
+* k3d
+* kubectl
+* Helm
+
+### 2. Clonar o Repositório
+```bash
+git clone [https://github.com/jhsales/Trabalho-pr-tico-Unidade-1-Docker.git](https://github.com/jhsales/Trabalho-pr-tico-Unidade-1-Docker.git)
+cd Trabalho-pr-tico-Unidade-1-Docker
+```
+### 3. Criar o Cluster k3d
+Crie o cluster vinculando a porta do NodePort ao seu ambiente local:
+```bash
+k3d cluster create guess-cluster --port "30080:30080@loadbalancer"
+```
+### 4. Realizar o Deploy via Helm
+```bash
+helm install guess-game ./k8s/guess-game-chart
+```
+### 5. Verificar o Status dos Recursos
+Acompanhe os pods, serviços e o HPA até que todos estejam com o status Running:
+```bash
+kubectl get pods
+kubectl get svc
+kubectl get hpa
+```
+6. Acessar a Aplicação
+Abra o navegador e acesse:
+```bash
+http://localhost:30080
+```
+🧹 Removendo o Ambiente
+Para remover a aplicação e destruir o cluster Kubernetes local:
+
+```bash
+helm uninstall guess-game
+k3d cluster delete guess-cluster
+```
+__________________________________________________________________________________________________
+### Codigo antigo do Guess game sem alteraçoes para caso queira seguir ou entender a regras do jogo 
+_________________________________________________________________________
+
 # Guess Word Game - Infraestrutura Multi-Container com Docker
 
 Este repositório contém a infraestrutura completa, resiliente e escalável para a execução do jogo de adivinhação utilizando Docker Compose, NGINX como Proxy Reverso/Load Balancer, instâncias em Flask (Backend) e base de dados PostgreSQL.
