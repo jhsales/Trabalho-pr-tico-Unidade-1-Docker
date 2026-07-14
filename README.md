@@ -74,9 +74,9 @@ Para remover a aplicação e destruir o cluster Kubernetes local:
 helm uninstall guess-game
 k3d cluster delete guess-cluster
 ```
-__________________________________________________________________________________________________
-### Codigo antigo do Guess game sem alteraçoes para caso queira seguir ou entender a regras do jogo 
-_________________________________________________________________________
+
+### Codigo antigo do Guess game sem alteraçoes para caso queira seguir ou entender a regras do jogo da Atividade 1 
+
 
 # Guess Word Game - Infraestrutura Multi-Container com Docker
 
